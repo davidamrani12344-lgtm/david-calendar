@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>דויד — היומן שלי</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root{
+    --blue:#2563eb; --blue-dark:#1d4ed8; --bg:#f3f6fb; --card:#ffffff;
+    --text:#14213d; --muted:#6b7a90; --line:#e3eaf4; --red:#dc2626; --green:#059669;
+  }
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans Hebrew",Arial,sans-serif;}
+  body{padding-bottom:96px;}
+  header{background:linear-gradient(135deg,var(--blue),#1e40af);color:#fff;
+    padding:calc(18px + env(safe-area-inset-top)) 20px 20px;border-radius:0 0 24px 24px;
+    box-shadow:0 6px 20px rgba(37,99,235,.25);}
+  header h1{margin:0;font-size:30px;font-weight:800;letter-spacing:.2px;}
+  header p{margin:4px 0 0;font-size:15px;opacity:.92;}
+  .wrap{max-width:720px;margin:0 auto;padding:16px 14px 0;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;
+    padding:16px;box-shadow:0 2px 10px rgba(20,33,61,.05);margin-bottom:16px;}
+  .monthbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;}
+  .monthbar h2{margin:0;font-size:21px;font-weight:800;text-align:center;flex:1;}
+  .navbtn{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);
+    background:#f8fafc;font-size:22px;color:var(--blue-dark);cursor:pointer;line-height:1;}
+  .navbtn:active{background:#e8effc;}
+  .todaybtn{display:block;margin:0 auto 14px;border:none;background:#e8effc;color:var(--blue-dark);
+    font-size:15px;font-weight:700;padding:9px 22px;border-radius:999px;cursor:pointer;}
+  .weekdays,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+  .weekdays div{text-align:center;font-size:13px;font-weight:700;color:var(--muted);padding:4px 0;}
+  .day{position:relative;aspect-ratio:1/1.05;border:none;border-radius:14px;background:transparent;
+    font-size:17px;color:var(--text);cursor:pointer;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:2px;font-family:inherit;}
+  .day.other{color:#b7c2d4;}
+  .day.today{background:#e8effc;font-weight:800;color:var(--blue-dark);
+    box-shadow:inset 0 0 0 2px var(--blue);}
+  .day.selected{background:var(--blue);color:#fff;font-weight:800;}
+  .dots{display:flex;gap:3px;height:6px;}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--blue);}
+  .day.selected .dot{background:#fff;}
+  .dayhead{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .dayhead h2{margin:0;font-size:19px;font-weight:800;}
+  .count{font-size:13px;color:var(--muted);background:#f1f5f9;padding:4px 10px;border-radius:999px;white-space:nowrap;}
+  .event{display:flex;gap:12px;padding:14px 4px;border-bottom:1px solid var(--line);align-items:flex-start;}
+  .event:last-child{border-bottom:none;}
+  .bar{width:5px;align-self:stretch;border-radius:99px;background:var(--blue);flex:none;}
+  .event .main{flex:1;min-width:0;}
+  .event .title{font-size:17px;font-weight:700;word-break:break-word;}
+  .event .meta{font-size:14px;color:var(--muted);margin-top:3px;}
+  .event .notes{font-size:14px;color:#43536b;margin-top:5px;white-space:pre-wrap;word-break:break-word;}
+  .iconbtn{border:none;background:#f1f5f9;width:40px;height:40px;border-radius:12px;font-size:17px;cursor:pointer;flex:none;}
+  .empty{text-align:center;color:var(--muted);padding:28px 10px;font-size:16px;line-height:1.6;}
+  .fab{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:20px;right:20px;
+    max-width:692px;margin:0 auto;border:none;border-radius:18px;background:var(--blue);color:#fff;
+    font-size:18px;font-weight:800;padding:17px;cursor:pointer;font-family:inherit;
+    box-shadow:0 10px 24px rgba(37,99,235,.4);}
+  .fab:active{background:var(--blue-dark);}
+  .overlay{position:fixed;inset:0;background:rgba(10,20,40,.5);display:none;
+    align-items:flex-end;justify-content:center;z-index:10;}
+  .overlay.open{display:flex;}
+  .sheet{background:#fff;width:100%;max-width:720px;border-radius:24px 24px 0 0;
+    padding:20px 20px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;}
+  .sheet h2{margin:0 0 16px;font-size:21px;font-weight:800;}
+  label{display:block;font-size:14px;font-weight:700;color:#43536b;margin:14px 0 6px;}
+  input,textarea{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;
+    font-size:17px;font-family:inherit;color:var(--text);background:#fbfcfe;}
+  input:focus,textarea:focus{outline:none;border-color:var(--blue);background:#fff;}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .actions{display:flex;gap:10px;margin-top:22px;}
+  .btn{flex:1;border:none;border-radius:15px;padding:15px;font-size:17px;font-weight:800;
+    cursor:pointer;font-family:inherit;}
+  .btn.save{background:var(--blue);color:#fff;}
+  .btn.cancel{background:#eef2f7;color:var(--text);}
+  .btn.delete{background:#fee2e2;color:var(--red);display:none;}
+  .hint{font-size:13px;color:var(--muted);text-align:center;margin-top:12px;}
+</style>
+</head>
+<body>
+<header>
+  <h1>דויד</h1>
+  <p>היומן האישי שלי</p>
+</header>
+
+<div class="wrap">
+  <section class="card" aria-label="לוח שנה">
+    <div class="monthbar">
+      <button class="navbtn" id="prevMonth" aria-label="חודש קודם">›</button>
+      <h2 id="monthTitle"></h2>
+      <button class="navbtn" id="nextMonth" aria-label="חודש הבא">‹</button>
+    </div>
+    <button class="todaybtn" id="todayBtn">היום</button>
+    <div class="weekdays">
+      <div>א׳</div><div>ב׳</div><div>ג׳</div><div>ד׳</div><div>ה׳</div><div>ו׳</div><div>ש׳</div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section class="card" aria-label="אירועי היום">
+    <div class="dayhead">
+      <h2 id="selectedTitle"></h2>
+      <span class="count" id="eventCount"></span>
+    </div>
+    <div id="eventList"></div>
+  </section>
+</div>
+
+<button class="fab" id="addBtn">＋ הוסף אירוע</button>
+
+<div class="overlay" id="overlay">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <h2 id="formTitle">אירוע חדש</h2>
+    <label for="fTitle">כותרת *</label>
+    <input id="fTitle" type="text" placeholder="למשל: פגישה עם…" autocomplete="off">
+    <div class="row">
+      <div>
+        <label for="fDate">תאריך *</label>
+        <input id="fDate" type="date">
+      </div>
+      <div>
+        <label for="fTime">שעה</label>
+        <input id="fTime" type="time">
+      </div>
+    </div>
+    <label for="fNotes">הערות</label>
+    <textarea id="fNotes" rows="3" placeholder="פרטים נוספים (לא חובה)"></textarea>
+    <div class="actions">
+      <button class="btn delete" id="deleteBtn">מחק</button>
+      <button class="btn cancel" id="cancelBtn">ביטול</button>
+      <button class="btn save" id="saveBtn">שמור</button>
+    </div>
+    <div class="hint">האירועים נשמרים במכשיר הזה בלבד ועובדים גם בלי אינטרנט.</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY = "david-calendar-events-v1";
+  var MONTHS = ["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
+  var DAYS = ["יום ראשון","יום שני","יום שלישי","יום רביעי","יום חמישי","יום שישי","יום שבת"];
+
+  function load(){
+    try { var v = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(v) ? v : []; }
+    catch(e){ return []; }
+  }
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(events)); } catch(e){} }
+  function pad(n){ return (n<10?"0":"")+n; }
+  function keyOf(y,m,d){ return y+"-"+pad(m+1)+"-"+pad(d); }
+  function todayKey(){ var t=new Date(); return keyOf(t.getFullYear(),t.getMonth(),t.getDate()); }
+  function esc(s){ return String(s||"").replace(/[&<>"']/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+  var events = load();
+  var now = new Date();
+  var viewYear = now.getFullYear(), viewMonth = now.getMonth();
+  var selected = todayKey();
+  var editingId = null;
+
+  var grid = document.getElementById("grid");
+  var monthTitle = document.getElementById("monthTitle");
+  var selectedTitle = document.getElementById("selectedTitle");
+  var eventList = document.getElementById("eventList");
+  var eventCount = document.getElementById("eventCount");
+  var overlay = document.getElementById("overlay");
+
+  function eventsOn(dateKey){
+    return events.filter(function(e){ return e.date === dateKey; })
+      .sort(function(a,b){ return (a.time||"99:99") < (b.time||"99:99") ? -1 : 1; });
+  }
+
+  function render(){
+    monthTitle.textContent = MONTHS[viewMonth] + " " + viewYear;
+    var first = new Date(viewYear, viewMonth, 1);
+    var startDay = first.getDay(); // Sunday = 0
+    var daysInMonth = new Date(viewYear, viewMonth+1, 0).getDate();
+    var daysInPrev = new Date(viewYear, viewMonth, 0).getDate();
+    var tk = todayKey();
+    var html = "";
+    for (var i=0;i<42;i++){
+      var d, m = viewMonth, y = viewYear, other = false;
+      if (i < startDay){ d = daysInPrev - startDay + 1 + i; m = viewMonth-1; other = true; }
+      else if (i >= startDay + daysInMonth){ d = i - startDay - daysInMonth + 1; m = viewMonth+1; other = true; }
+      else { d = i - startDay + 1; }
+      if (m < 0){ m = 11; y--; } if (m > 11){ m = 0; y++; }
+      var k = keyOf(y,m,d);
+      var n = eventsOn(k).length;
+      var dots = "";
+      for (var j=0;j<Math.min(n,3);j++) dots += '<span class="dot"></span>';
+      var cls = "day" + (other?" other":"") + (k===tk?" today":"") + (k===selected?" selected":"");
+      html += '<button class="'+cls+'" data-date="'+k+'"><span>'+d+'</span><span class="dots">'+dots+'</span></button>';
+      if (i >= startDay + daysInMonth && (i+1) % 7 === 0) break;
+    }
+    grid.innerHTML = html;
+    var cells = grid.querySelectorAll(".day");
+    for (var c=0;c<cells.length;c++){
+      cells[c].addEventListener("click", function(){
+        selected = this.getAttribute("data-date");
+        var p = selected.split("-");
+        viewYear = parseInt(p[0],10); viewMonth = parseInt(p[1],10)-1;
+        render();
+      });
+    }
+    renderDay();
+  }
+
+  function renderDay(){
+    var p = selected.split("-");
+    var dt = new Date(parseInt(p[0],10), parseInt(p[1],10)-1, parseInt(p[2],10));
+    selectedTitle.textContent = DAYS[dt.getDay()] + ", " + dt.getDate() + " ב" + MONTHS[dt.getMonth()] + " " + dt.getFullYear();
+    var list = eventsOn(selected);
+    eventCount.textContent = list.length === 0 ? "אין אירועים" :
+      (list.length === 1 ? "אירוע אחד" : list.length + " אירועים");
+    if (!list.length){
+      eventList.innerHTML = '<div class="empty">אין אירועים ביום הזה.<br>לחץ על ״הוסף אירוע״ כדי להוסיף.</div>';
+      return;
+    }
+    eventList.innerHTML = list.map(function(e){
+      return '<div class="event"><div class="bar"></div><div class="main">' +
+        '<div class="title">'+esc(e.title)+'</div>' +
+        '<div class="meta">'+(e.time ? "🕐 " + esc(e.time) : "כל היום")+'</div>' +
+        (e.notes ? '<div class="notes">'+esc(e.notes)+'</div>' : '') +
+        '</div><button class="iconbtn" data-edit="'+e.id+'" aria-label="ערוך">✎</button></div>';
+    }).join("");
+    var btns = eventList.querySelectorAll("[data-edit]");
+    for (var i=0;i<btns.length;i++){
+      btns[i].addEventListener("click", function(){ openForm(this.getAttribute("data-edit")); });
+    }
+  }
+
+  function openForm(id){
+    editingId = id || null;
+    var e = null;
+    if (id){ for (var i=0;i<events.length;i++) if (String(events[i].id)===String(id)) e = events[i]; }
+    document.getElementById("formTitle").textContent = e ? "עריכת אירוע" : "אירוע חדש";
+    document.getElementById("fTitle").value = e ? e.title : "";
+    document.getElementById("fDate").value = e ? e.date : selected;
+    document.getElementById("fTime").value = e ? (e.time||"") : "";
+    document.getElementById("fNotes").value = e ? (e.notes||"") : "";
+    document.getElementById("deleteBtn").style.display = e ? "block" : "none";
+    overlay.classList.add("open");
+    setTimeout(function(){ document.getElementById("fTitle").focus(); }, 60);
+  }
+  function closeForm(){ overlay.classList.remove("open"); editingId = null; }
+
+  document.getElementById("addBtn").addEventListener("click", function(){ openForm(null); });
+  document.getElementById("cancelBtn").addEventListener("click", closeForm);
+  overlay.addEventListener("click", function(ev){ if (ev.target === overlay) closeForm(); });
+
+  document.getElementById("saveBtn").addEventListener("click", function(){
+    var title = document.getElementById("fTitle").value.trim();
+    var date = document.getElementById("fDate").value;
+    var time = document.getElementById("fTime").value;
+    var notes = document.getElementById("fNotes").value.trim();
+    if (!title){ alert("נא להזין כותרת לאירוע"); return; }
+    if (!date){ alert("נא לבחור תאריך"); return; }
+    if (editingId){
+      for (var i=0;i<events.length;i++){
+        if (String(events[i].id)===String(editingId)){
+          events[i] = {id: events[i].id, title:title, date:date, time:time, notes:notes};
+        }
+      }
+    } else {
+      events.push({id: Date.now() + "-" + Math.floor(Math.random()*100000),
+                   title:title, date:date, time:time, notes:notes});
+    }
+    save();
+    selected = date;
+    var p = date.split("-"); viewYear = parseInt(p[0],10); viewMonth = parseInt(p[1],10)-1;
+    closeForm(); render();
+  });
+
+  document.getElementById("deleteBtn").addEventListener("click", function(){
+    if (!editingId) return;
+    if (!confirm("למחוק את האירוע הזה?")) return;
+    events = events.filter(function(e){ return String(e.id) !== String(editingId); });
+    save(); closeForm(); render();
+  });
+
+  document.getElementById("prevMonth").addEventListener("click", function(){
+    viewMonth--; if (viewMonth<0){ viewMonth=11; viewYear--; } render();
+  });
+  document.getElementById("nextMonth").addEventListener("click", function(){
+    viewMonth++; if (viewMonth>11){ viewMonth=0; viewYear++; } render();
+  });
+  document.getElementById("todayBtn").addEventListener("click", function(){
+    var t = new Date(); viewYear=t.getFullYear(); viewMonth=t.getMonth(); selected=todayKey(); render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
